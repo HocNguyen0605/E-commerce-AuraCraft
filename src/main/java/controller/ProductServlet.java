@@ -204,6 +204,8 @@ public class ProductServlet extends HttpServlet {
         }
 
         request.setAttribute("productListingReady", true);
+        Integer uid = (Integer) request.getSession().getAttribute("userId");
+        if (uid != null) request.setAttribute("likedIds", new dao.WishlistDAO().getLikedProductIds(uid));
         request.getRequestDispatcher("/pages/products.jsp").forward(request, response);
     }
 }

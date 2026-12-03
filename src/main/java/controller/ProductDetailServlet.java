@@ -96,6 +96,8 @@ public class ProductDetailServlet extends HttpServlet {
             }
             request.setAttribute("recommendedProducts", recommendedProducts);
             request.setAttribute("productDetailReady", true);
+            Integer uid = (Integer) request.getSession().getAttribute("userId");
+            if (uid != null) request.setAttribute("likedIds", new dao.WishlistDAO().getLikedProductIds(uid));
             request.getRequestDispatcher("/pages/product-detail.jsp").forward(request, response);
         } catch (SQLException exception) {
             getServletContext().log("Unable to load product details", exception);

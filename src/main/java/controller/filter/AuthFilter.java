@@ -1,98 +1,91 @@
 package controller.filter;
-
 import jakarta.servlet.*;
 import jakarta.servlet.annotation.WebFilter;
-import jakarta.servlet.http.*;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
 import java.util.List;
-import java.util.Set;
 
-@WebFilter(urlPatterns = {"/pages/*"})
+@WebFilter("/*")
 public class AuthFilter implements Filter {
 
-    // Trang không cần đăng nhập (login/register...). Ai cũng vào được
-    private static final List<String> OPEN_PAGES = List.of(
-            "/pages/login", "/pages/register"
-    );
-
-    // Trang của buyer, và cũng là trang công khai cho khách chưa đăng nhập
-    private static final List<String> BUYER_PAGES = List.of(
-            "/pages/home", "/pages/products", "/pages/cart",
-            "/pages/checkout", "/pages/orders", "/pages/profile","/pages/customizer"
+    // Các đường dẫn bắt buộc đăng nhập (bất kể role)
+    private static final List<String> LOGIN_REQUIRED_PREFIXES = List.of(
+            "/cart", "/checkout", "/orders", "/profile", "/wishlist",
+            "/custom-design/save", "/custom-request", "/chat", "/dispute"
     );
 
     @Override
-    public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain)
+    public void doFilter(ServletRequest req, ServletResponse res, FilterChain chain)
             throws IOException, ServletException {
 
-        HttpServletRequest req = (HttpServletRequest) request;
-        HttpServletResponse resp = (HttpServletResponse) response;
+        HttpServletRequest request = (HttpServletRequest) req;
+        HttpServletResponse response = (HttpServletResponse) res;
 
-        String path = req.getServletPath() + (req.getPathInfo() != null ? req.getPathInfo() : "");
+        String contextPath = request.getContextPath();
+        String path = request.getRequestURI().substring(contextPath.length());
 
-        // 1. Login/register: cho qua
-        if (matches(path, OPEN_PAGES)) {
-            chain.doFilter(request, response);
+        // Bỏ qua tài nguyên tĩnh
+        if (path.startsWith("/assets/") || path.startsWith("/css/") || path.startsWith("/js/")
+                || path.startsWith("/images/") || path.startsWith("/uploads/")) {
+            chain.doFilter(req, res);
             return;
         }
 
-        // 2. Lấy thông tin đăng nhập
-        HttpSession session = req.getSession(false);
-        boolean loggedIn = session != null && session.getAttribute("userId") != null;
-        String role = "";
-        if (loggedIn) {
-            Object r = session.getAttribute("role");
-            role = r == null ? "" : r.toString().toLowerCase();
-        }
+        HttpSession session = request.getSession(false);
+        Object userObj = (session != null) ? session.getAttribute("userId") : null;
+        String role = (session != null && session.getAttribute("role") != null)
+                ? session.getAttribute("role").toString().toLowerCase() : null;
+        String status = (session != null && session.getAttribute("status") != null)
+                ? session.getAttribute("status").toString().toLowerCase() : "active";
 
-        // 3. Xác định trang này thuộc nhóm nào
-        Set<String> allowedRoles;
-        boolean guestAllowed = false;
-
-        if (path.startsWith("/pages/admin/") || path.startsWith("/pages/admin-")) {
-            allowedRoles = Set.of("admin");
-        } else if (path.startsWith("/pages/seller/")) {
-            allowedRoles = Set.of("seller", "artisan");
-        } else if (true) {
-            allowedRoles = Set.of("buyer");
-            guestAllowed = true;
-        } else {
-            resp.sendError(HttpServletResponse.SC_NOT_FOUND);
+        // 1. Chặn tài khoản bị khóa ngay lập tức
+        if (userObj != null && "locked".equals(status)) {
+            session.invalidate();
+            sendUnauthorized(request, response, "/login?error=locked", "Tài khoản của bạn đã bị khóa.");
             return;
         }
 
-        // 4. Chưa đăng nhập
-        if (!loggedIn) {
-            if (guestAllowed) {
-                chain.doFilter(request, response);   // khách xem home/products
-            } else {
-                resp.sendRedirect(req.getContextPath() + "/pages/login");
+        // 2. Phân quyền khu vực Admin
+        if (path.startsWith("/admin")) {
+            if (!"admin".equals(role)) {
+                sendUnauthorized(request, response, "/login?error=forbidden", "Bạn không có quyền truy cập trang Quản trị.");
+                return;
             }
+        }
+
+        // 3. Phân quyền khu vực Seller
+        if (path.startsWith("/seller")) {
+            if (!"seller".equals(role) && !"admin".equals(role)) {
+                sendUnauthorized(request, response, "/login?error=forbidden", "Khu vực này chỉ dành cho Người bán.");
+                return;
+            }
+        }
+
+        // 4. Các chức năng yêu cầu đăng nhập (Buyer / Seller / Admin)
+        boolean requiresLogin = LOGIN_REQUIRED_PREFIXES.stream().anyMatch(path::startsWith);
+        if (requiresLogin && userObj == null) {
+            sendUnauthorized(request, response, "/login?redirect=" + path, "Vui lòng đăng nhập để tiếp tục.");
             return;
         }
 
-        // 5. Đã đăng nhập nhưng sai role: đá về trang của role đó
-        if (!allowedRoles.contains(role)) {
-            resp.sendRedirect(req.getContextPath() + homeOf(role));
-            return;
-        }
-
-        chain.doFilter(request, response);
+        chain.doFilter(req, res);
     }
 
-    private boolean matches(String path, List<String> prefixes) {
-        for (String p : prefixes) {
-            if (path.equals(p) || path.startsWith(p + "/")) return true;
-        }
-        return false;
-    }
+    private void sendUnauthorized(HttpServletRequest req, HttpServletResponse resp,
+                                  String redirectPath, String jsonMsg) throws IOException {
+        String requestedWith = req.getHeader("X-Requested-With");
+        String accept = req.getHeader("Accept");
+        boolean isAjax = "XMLHttpRequest".equalsIgnoreCase(requestedWith)
+                || (accept != null && accept.contains("application/json"));
 
-    private String homeOf(String role) {
-        switch (role) {
-            case "admin":   return "/pages/admin/admin-users.jsp";
-            case "seller":
-            case "artisan": return "/pages/seller/seller-dashboard.jsp";
-            default:        return "/pages/home";
+        if (isAjax) {
+            resp.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            resp.setContentType("application/json;charset=UTF-8");
+            resp.getWriter().write("{\"success\":false,\"message\":\"" + jsonMsg + "\"}");
+        } else {
+            resp.sendRedirect(req.getContextPath() + redirectPath);
         }
     }
 }
