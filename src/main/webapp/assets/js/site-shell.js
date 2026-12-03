@@ -10,7 +10,8 @@
         custom: context + "/pages/customizer",
         login: context + "/pages/login",
         profile: context + "/pages/profile",
-        cart: context + "/pages/cart"
+        cart: context + "/pages/cart",
+        wishlist: context + "/wishlist"
     };
 
     function bindHeader(header) {

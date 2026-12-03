@@ -33,6 +33,7 @@ public class ProfileOrdersServlet extends HttpServlet {
             }
             req.setAttribute("profile", profile);
             req.setAttribute("orders", orderDao.findByUser(userId));
+            req.setAttribute("disputedOrderIds", new dao.DisputeDAO().getDisputedOrderIdsByBuyer(userId));
             req.getRequestDispatcher("/pages/profile-orders.jsp").forward(req, resp);
         } catch (Exception e) {
             e.printStackTrace();

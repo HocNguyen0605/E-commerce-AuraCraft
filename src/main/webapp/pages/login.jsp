@@ -8,9 +8,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Đăng nhập - AuraCraft</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="../assets/css/style.css">
-    <link rel="stylesheet" href="../assets/css/header-footer.css">
-    <link rel="stylesheet" href="../assets/css/pages/styleLogin.css">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/style.css">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/header-footer.css">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/assets/css/pages/styleLogin.css">
+    <script src="${pageContext.request.contextPath}/assets/js/popup.js"></script>
     <style>
         #googleBtn { display: flex; justify-content: center; min-height: 44px; }
         .auth-divider { display: flex; align-items: center; gap: 12px; margin: 18px 0; color: #8a8a8a; font-size: .9rem; }
@@ -120,7 +121,7 @@
 
     // Chuyển trang theo vai trò, dùng chung cho đăng nhập thường và Google
     function redirectByRole(roleValue) {
-        var base = (typeof CTX !== 'undefined' ? CTX : ctxPath);
+        var base = ctxPath;
         var role = String(roleValue || '').toLowerCase();
         if (role === 'buyer') {
             try {

@@ -61,6 +61,11 @@ public class LoginServlet extends HttpServlet {
             session.setAttribute("userId", acc.userId);
             session.setAttribute("userName", acc.name);
             session.setAttribute("role", acc.role);
+            if ("seller".equals(acc.role)) {
+                dto.ShopDTO shop = new dao.ShopDAO().findActiveByOwner(acc.userId);
+                if (shop != null) session.setAttribute("shopId", (int) shop.getId());
+            }
+
 
             send(resp, 200, true, "Đăng nhập thành công", acc.name, acc.role);
         } catch (Exception e) {

@@ -58,6 +58,11 @@
             <i class="bi bi-card-list"></i>
             <span>Quản lý Đơn hàng</span>
         </a>
+        <a href="${ctx}/seller/disputes"
+           class="${sellerTab eq 'disputes' ? 'active' : ''}">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            <span>Khiếu nại đơn hàng</span>
+        </a>
 
         <a href="${ctx}/pages/seller/seller-custom"
            class="${sellerTab eq 'custom' ? 'active' : ''}">

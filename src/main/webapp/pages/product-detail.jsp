@@ -100,6 +100,8 @@
             <h1>
                 <c:out value="${product.name}"/>
             </h1>
+            <button type="button" class="btn-wishlist ${likedIds != null && likedIds.contains(product.id) ? 'liked' : ''}"
+                    onclick="toggleWishlist(${product.id}, this)">♥</button>
             <div class="pd-rating"><span class="stars">★★★★★</span> <span>
                         <fmt:formatNumber value="${product.rating}" maxFractionDigits="1"/>
                         (${product.reviewCount} đánh giá) · Đã bán ${product.soldCount}
@@ -458,6 +460,34 @@
             if (event.propertyName === 'opacity' && toast.classList.contains('is-hiding')) toast.remove();
         });
     })();
+</script>
+<style>
+    .btn-wishlist { background: #fff; border: 1px solid #ddd; border-radius: 50%; width: 34px; height: 34px; cursor: pointer; color: #999; font-size: 16px; }
+    .btn-wishlist.liked { color: #e53935; border-color: #e53935; background: #ffebee; }
+</style>
+<script>
+    function toggleWishlist(productId, btn) {
+        fetch('${pageContext.request.contextPath}/wishlist/toggle', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: 'productId=' + encodeURIComponent(productId)
+        })
+            .then(res => {
+                if (res.status === 401) {
+                    window.location.href = '${pageContext.request.contextPath}/login';
+                    return null;
+                }
+                return res.json();
+            })
+            .then(data => {
+                if (data && data.success) {
+                    btn.classList.toggle('liked', data.liked);
+                }
+            });
+    }
 </script>
 <script src="${pageContext.request.contextPath}/assets/js/popup.js"></script>
 <script src="${pageContext.request.contextPath}/assets/js/site-shell.js"></script>

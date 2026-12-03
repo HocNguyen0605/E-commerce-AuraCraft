@@ -70,18 +70,6 @@
           <label for="czSavedDesigns">Thiết kế đã lưu:</label>
           <select id="czSavedDesigns" class="form-control"><option value="">Chọn thiết kế để tải</option></select>
         </div>
-
-        <div class="cz-text-autofill card">
-            <label for="czTextInput">Xếp chữ tự động:</label>
-          <div class="cz-text-inputs">
-            <input type="text" id="czTextInput" placeholder="Nhập tên (Vd: THUONG)" class="form-control cz-uppercase">
-            <select id="czTextFont" class="form-control cz-font-select" aria-label="Màu hạt chữ">
-              <option value="Chữ Đen">Chữ Đen</option>
-              <option value="Chữ Vàng">Chữ Vàng</option>
-            </select>
-            <button type="button" class="btn btn-primary" id="czAutoFillBtn">Xếp chữ</button>
-          </div>
-        </div>
       </div>
 
       <p class="cz-slot-counter" id="czSlotCounter" aria-live="polite"></p>
